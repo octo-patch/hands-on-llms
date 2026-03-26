@@ -5,7 +5,7 @@ import qdrant_client
 from langchain import chains
 from langchain.callbacks.manager import CallbackManagerForChainRun
 from langchain.chains.base import Chain
-from langchain.llms import HuggingFacePipeline
+from langchain.llms.base import BaseLLM
 from unstructured.cleaners.core import (
     clean,
     clean_extra_whitespace,
@@ -158,7 +158,7 @@ class ContextExtractorChain(Chain):
 class FinancialBotQAChain(Chain):
     """This custom chain handles LLM generation upon given prompt"""
 
-    hf_pipeline: HuggingFacePipeline
+    llm: BaseLLM
     template: PromptTemplate
 
     @property
@@ -191,7 +191,7 @@ class FinancialBotQAChain(Chain):
         )
 
         start_time = time.time()
-        response = self.hf_pipeline(prompt["prompt"])
+        response = self.llm(prompt["prompt"])
         end_time = time.time()
         duration_milliseconds = (end_time - start_time) * 1000
 

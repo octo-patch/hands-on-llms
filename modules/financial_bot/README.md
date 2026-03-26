@@ -106,8 +106,8 @@ make call_restful_api DEPLOYMENT_ID=${BEAM_DEPLOYMENT_ID} TOKEN=${BEAM_AUTH_TOKE
 
 **Note:** To find out `BEAM_DEPLOYMENT_ID` and `BEAM_AUTH_TOKEN` navigate to your `financial_bot` or `financial_bot_dev` [Beam app](https://www.beam.cloud/dashboard/apps?utm_source=thepauls&utm_medium=partner&utm_content=github).
 
-**IMPORTANT NOTE 1:** After you finish testing your project, don't forget to stop your Beam deployment. 
-**IMPORTANT NOTE 2:** The financial bot will work only on CUDA-enabled Nvidia GPUs with ~8 GB VRAM. If you don't have one and wish to run the code, you must deploy it to [Beam](https://www.beam.cloud?utm_source=thepauls&utm_medium=partner&utm_content=github). 
+**IMPORTANT NOTE 1:** After you finish testing your project, don't forget to stop your Beam deployment.
+**IMPORTANT NOTE 2:** The financial bot will work only on CUDA-enabled Nvidia GPUs with ~8 GB VRAM. If you don't have one, you can use a **cloud LLM provider** like [MiniMax](https://www.minimaxi.com/) — see section 3.5 below. Alternatively, you can deploy it to [Beam](https://www.beam.cloud?utm_source=thepauls&utm_medium=partner&utm_content=github).
 
 ## 3.3. Gradio UI
 
@@ -150,3 +150,26 @@ make format_check
 ```shell
 make format_fix
 ```
+
+## 3.5. Cloud LLM Provider (MiniMax)
+
+If you don't have a CUDA-enabled GPU, you can use [MiniMax](https://www.minimaxi.com/) as a cloud LLM provider. This replaces the local fine-tuned Falcon model with MiniMax's M2.7 model via their OpenAI-compatible API.
+
+**Setup:**
+1. Create an account at [MiniMax Platform](https://platform.minimaxi.com/) and generate an API key
+2. Add the following to your `.env` file:
+   ```bash
+   LLM_PROVIDER="minimax"
+   LLM_TEMPLATE="chat"
+   MINIMAX_API_KEY="<YOUR_MINIMAX_API_KEY>"
+   ```
+3. Run the bot as usual:
+   ```shell
+   make run
+   ```
+
+Available MiniMax models:
+| Model | Context Window | Description |
+|-------|---------------|-------------|
+| `MiniMax-M2.7` | 1M tokens | Latest flagship model (default) |
+| `MiniMax-M2.7-highspeed` | 1M tokens | Faster variant for lower latency |

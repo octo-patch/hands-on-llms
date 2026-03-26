@@ -86,8 +86,11 @@ Inference pipeline that uses [LangChain](https://github.com/langchain-ai/langcha
 * takes user questions as input
 * queries the [Qdrant Vector DB](https://qdrant.tech/?utm_source=thepauls&utm_medium=partner&utm_content=github) and enhances the prompt with related financial news
 * calls the fine-tuned LLM for financial advice using the initial query, the context from the vector DB, and the chat history
-* persists the chat history into memory 
+* persists the chat history into memory
 * logs the prompt & answer into [Comet ML's](https://www.comet.com/site/products/llmops/?utm_source=thepauls&utm_medium=partner&utm_content=github) LLMOps monitoring feature
+
+The inference pipeline supports **cloud LLM providers** as an alternative to the local fine-tuned model, enabling users without a GPU to run the financial bot. Currently supported cloud providers:
+* [MiniMax](https://www.minimaxi.com/) — OpenAI-compatible API with M2.7 and M2.7-highspeed models (1M context window)
 
 The **inference pipeline** is **deployed** using [Beam](https://docs.beam.cloud/deployment/rest-api?utm_source=thepauls&utm_medium=partner&utm_content=github) as a serverless GPU infrastructure, as a RESTful API. Also, it is wrapped under a UI for demo purposes, implemented in [Gradio](https://www.gradio.app/).
 
@@ -98,7 +101,7 @@ The **inference pipeline** is **deployed** using [Beam](https://docs.beam.cloud/
 * RAM: 14 GiB
 * VRAM: 8 GiB (mandatory CUDA-enabled Nvidia GPU)
 
-**Note:** Do not worry if you don't have the minimum hardware requirements. We will show you how to deploy the inference pipeline to [Beam's](https://docs.beam.cloud/getting-started/quickstart?utm_source=thepauls&utm_medium=partner&utm_content=github) serverless infrastructure and call the LLM from there.
+**Note:** Do not worry if you don't have the minimum hardware requirements. You can use a **cloud LLM provider** (e.g., [MiniMax](https://www.minimaxi.com/)) instead of running the model locally — see the [Cloud LLM Provider](#cloud-llm-provider) section below. Alternatively, you can deploy the inference pipeline to [Beam's](https://docs.beam.cloud/getting-started/quickstart?utm_source=thepauls&utm_medium=partner&utm_content=github) serverless infrastructure and call the LLM from there.
 
 <br/>
 
@@ -121,6 +124,31 @@ We used `GPT3.5` to generate a financial Q&A dataset to fine-tune our open-sourc
 Before diving into the modules, you have to set up a couple of additional external tools for the course.
 
 **NOTE:** You can set them up as you go for every module, as we will point you in every module what you need.
+
+### Cloud LLM Provider
+
+If you don't have a local GPU, you can use a cloud LLM provider to run the inference pipeline.
+
+#### MiniMax
+
+[MiniMax](https://www.minimaxi.com/) provides powerful LLMs with an OpenAI-compatible API. Available models:
+
+| Model | Context Window | Description |
+|-------|---------------|-------------|
+| `MiniMax-M2.7` | 1M tokens | Latest flagship model |
+| `MiniMax-M2.7-highspeed` | 1M tokens | Faster variant for lower latency |
+
+**Setup:**
+1. Create a free account at [MiniMax Platform](https://platform.minimaxi.com/)
+2. Generate an API key from the dashboard
+3. Set environment variables in your `.env` file:
+   ```bash
+   LLM_PROVIDER="minimax"
+   LLM_TEMPLATE="chat"
+   MINIMAX_API_KEY="<YOUR_MINIMAX_API_KEY>"
+   ```
+
+That's it! The financial bot will now use MiniMax instead of the local HuggingFace model.
 
 ### 2.1. Alpaca
 `financial news data source`

@@ -115,3 +115,19 @@ register_llm_template(
         eos="<|endoftext|>",
     )
 )
+
+# - CHAT (generic template for cloud LLM providers like MiniMax)
+register_llm_template(
+    PromptTemplate(
+        name="chat",
+        system_template="{system_message}",
+        system_message="You are a helpful financial assistant with expertise in stock and crypto markets. "
+        "Provide concrete, actionable advice based on the context provided.",
+        context_template="## User Profile\n{user_context}\n\n## Recent Financial News\n{news_context}",
+        chat_history_template="## Conversation History\n{chat_history}",
+        question_template="## Question\n{question}",
+        answer_template="## Answer\n{answer}",
+        sep="\n\n",
+        eos="",
+    )
+)

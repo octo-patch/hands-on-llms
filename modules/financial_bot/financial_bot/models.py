@@ -1,11 +1,12 @@
 import logging
 import os
 from pathlib import Path
-from typing import List, Optional, Tuple
+from typing import List, Optional, Tuple, Union
 
 import torch
 from comet_ml import API
 from langchain.llms import HuggingFacePipeline
+from langchain.llms.base import BaseLLM
 from peft import LoraConfig, PeftConfig, PeftModel
 from transformers import (
     AutoModelForCausalLM,
@@ -18,6 +19,7 @@ from transformers import (
 )
 
 from financial_bot import constants
+from financial_bot.cloud_llm import CloudLLM
 from financial_bot.utils import MockedPipeline
 
 logger = logging.getLogger(__name__)
@@ -262,3 +264,104 @@ def build_qlora_model(
         model.config.use_cache = True  # It is good practice to enable caching when using the model for inference.
 
     return model, tokenizer, lora_config
+
+
+def build_cloud_pipeline(
+    provider: str = "minimax",
+    model: Optional[str] = None,
+    max_new_tokens: int = constants.LLM_INFERNECE_MAX_NEW_TOKENS,
+    temperature: float = constants.LLM_INFERENCE_TEMPERATURE,
+) -> Tuple[CloudLLM, None]:
+    """
+    Builds a cloud LLM pipeline using an OpenAI-compatible API (e.g., MiniMax).
+
+    This enables running the financial bot without a local GPU by using cloud
+    inference instead of the fine-tuned HuggingFace Falcon model.
+
+    Args:
+        provider (str): The cloud provider name. Currently supports "minimax".
+        model (Optional[str]): The model ID. Defaults to provider-specific default.
+        max_new_tokens (int): Maximum number of tokens to generate.
+        temperature (float): Sampling temperature.
+
+    Returns:
+        Tuple[CloudLLM, None]: The cloud LLM instance and None (no streaming support).
+    """
+
+    if provider == "minimax":
+        api_key = os.environ.get("MINIMAX_API_KEY", "")
+        api_base = constants.MINIMAX_API_BASE
+        default_model = constants.MINIMAX_MODEL_ID
+    else:
+        raise ValueError(f"Unsupported cloud provider: {provider}")
+
+    if not api_key:
+        raise ValueError(
+            f"API key not found for provider '{provider}'. "
+            f"Please set the corresponding environment variable (e.g., MINIMAX_API_KEY)."
+        )
+
+    llm = CloudLLM(
+        provider=provider,
+        model=model or default_model,
+        api_key=api_key,
+        api_base=api_base,
+        temperature=temperature,
+        max_tokens=max_new_tokens,
+    )
+
+    logger.info(f"Built cloud LLM pipeline: provider={provider}, model={llm.model}")
+
+    return llm, None
+
+
+def build_llm_pipeline(
+    llm_provider: str = constants.LLM_PROVIDER,
+    llm_model_id: str = constants.LLM_MODEL_ID,
+    llm_lora_model_id: str = constants.LLM_QLORA_CHECKPOINT,
+    max_new_tokens: int = constants.LLM_INFERNECE_MAX_NEW_TOKENS,
+    temperature: float = constants.LLM_INFERENCE_TEMPERATURE,
+    gradient_checkpointing: bool = False,
+    use_streamer: bool = False,
+    cache_dir: Optional[Path] = None,
+    debug: bool = False,
+) -> Tuple[BaseLLM, Optional[TextIteratorStreamer]]:
+    """
+    Factory function that builds an LLM pipeline based on the configured provider.
+
+    When LLM_PROVIDER is "huggingface" (default), builds the local fine-tuned
+    Falcon pipeline. When set to a cloud provider like "minimax", builds a
+    cloud-based pipeline that calls the provider's API.
+
+    Args:
+        llm_provider (str): The LLM provider to use ("huggingface", "minimax").
+        llm_model_id (str): HuggingFace model ID (used only for "huggingface" provider).
+        llm_lora_model_id (str): HuggingFace LoRA model ID (used only for "huggingface" provider).
+        max_new_tokens (int): Maximum number of new tokens to generate.
+        temperature (float): Sampling temperature.
+        gradient_checkpointing (bool): Whether to use gradient checkpointing (HuggingFace only).
+        use_streamer (bool): Whether to use streaming (HuggingFace only).
+        cache_dir (Optional[Path]): Cache directory (HuggingFace only).
+        debug (bool): Whether to use a mocked pipeline.
+
+    Returns:
+        Tuple[BaseLLM, Optional[TextIteratorStreamer]]: The LLM and optional streamer.
+    """
+
+    if llm_provider == "huggingface":
+        return build_huggingface_pipeline(
+            llm_model_id=llm_model_id,
+            llm_lora_model_id=llm_lora_model_id,
+            max_new_tokens=max_new_tokens,
+            temperature=temperature,
+            gradient_checkpointing=gradient_checkpointing,
+            use_streamer=use_streamer,
+            cache_dir=cache_dir,
+            debug=debug,
+        )
+    else:
+        return build_cloud_pipeline(
+            provider=llm_provider,
+            max_new_tokens=max_new_tokens,
+            temperature=temperature,
+        )

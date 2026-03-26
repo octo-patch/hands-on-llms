@@ -14,7 +14,7 @@ from financial_bot.chains import (
 )
 from financial_bot.embeddings import EmbeddingModelSingleton
 from financial_bot.handlers import CometLLMMonitoringHandler
-from financial_bot.models import build_huggingface_pipeline
+from financial_bot.models import build_llm_pipeline
 from financial_bot.qdrant import build_qdrant_client
 from financial_bot.template import get_llm_template
 
@@ -55,6 +55,7 @@ class FinancialBot:
         streaming: bool = False,
         embedding_model_device: str = "cuda:0",
         debug: bool = False,
+        llm_provider: str = constants.LLM_PROVIDER,
     ):
         self._llm_model_id = llm_model_id
         self._llm_qlora_model_id = llm_qlora_model_id
@@ -65,13 +66,15 @@ class FinancialBot:
         self._vector_collection_name = vector_collection_name
         self._vector_db_search_topk = vector_db_search_topk
         self._debug = debug
+        self._llm_provider = llm_provider
 
         self._qdrant_client = build_qdrant_client()
 
         self._embd_model = EmbeddingModelSingleton(
             cache_dir=model_cache_dir, device=embedding_model_device
         )
-        self._llm_agent, self._streamer = build_huggingface_pipeline(
+        self._llm_agent, self._streamer = build_llm_pipeline(
+            llm_provider=llm_provider,
             llm_model_id=llm_model_id,
             llm_lora_model_id=llm_qlora_model_id,
             max_new_tokens=llm_inference_max_new_tokens,
@@ -144,7 +147,7 @@ class FinancialBot:
                 )
             ]
         llm_generator_chain = FinancialBotQAChain(
-            hf_pipeline=self._llm_agent,
+            llm=self._llm_agent,
             template=self._llm_template,
             callbacks=callabacks,
         )
